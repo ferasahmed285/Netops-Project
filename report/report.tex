@@ -1,0 +1,626 @@
+\documentclass[conference]{IEEEtran}
+
+
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{listings}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+    
+\fancypagestyle{firstpagefooter}{%
+  \fancyhf{}
+  \renewcommand\headrulewidth{0pt}
+  
+}
+
+\pagestyle{empty}
+
+\newcommand{\reportfigure}[3]{
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth,
+    keepaspectratio]{#1}
+    \caption{#2}
+    \label{#3}
+\end{figure}
+}
+
+\begin{document}
+\title{SNMP Monitoring and Trap Analysis Using Cisco Routers}
+
+\author{\IEEEauthorblockN{Farida Tawfik Abdou}
+\IEEEauthorblockA{\textit{Faculty of Engineering} \\
+\textit{Ain Shams University}\\
+2201367@eng.asu.edu.eg}
+\and
+\IEEEauthorblockN{Ferass Ahmed Mostafa}
+\IEEEauthorblockA{\textit{Faculty of Engineering} \\
+\textit{Ain Shams University}\\
+23P0304@eng.asu.edu.eg}
+\and
+\IEEEauthorblockN{Hisham Mohamed Abdrabelrasoul}
+\IEEEauthorblockA{\textit{Faculty of Engineering} \\
+\textit{Ain Shams University}\\
+23P0259@eng.asu.edu.eg}
+}
+
+\maketitle
+
+\begin{abstract}
+Network monitoring is an essential task in network administration,
+allowing administrators to observe device status, retrieve management
+information, and monitor network performance. This experiment
+demonstrates the configuration of the Simple Network Management
+Protocol (SNMP) on a Cisco router using a simulated network
+environment. GNS3 is used to construct the network topology and
+emulate the Cisco router, while SnmpB acts as the SNMP manager
+and Wireshark is used for packet analysis. A Microsoft KM-TEST
+Loopback Adapter is configured to establish communication between
+the host machine and the simulated router. The router is configured
+to support SNMPv2c, including community-based access control,
+management information, and trap destination settings. The
+experiment also demonstrates the configuration of the router's
+network interfaces and the establishment of communication between
+the SNMP manager and agent. The results confirm the successful
+preparation and configuration of the SNMP management environment.
+\end{abstract}
+
+\begin{IEEEkeywords}
+network management, cisco, SNMP
+\end{IEEEkeywords}
+
+\thispagestyle{firstpagefooter}
+
+\section{Introduction}
+Modern computer networks consist of multiple interconnected
+devices that require continuous monitoring and management.
+Network administrators need mechanisms to retrieve information
+about network devices, monitor their operational status, and
+identify potential problems. The Simple Network Management Protocol (SNMP) is a standard application-layer protocol used to manage and monitor network
+devices such as routers, switches, and servers. It allows a
+central management system to communicate with network devices
+and retrieve information about their configurations and
+operational conditions.
+
+In this experiment, SNMP is configured on a Cisco router
+using GNS3 as the network simulation environment. SnmpB is
+used as the management application to communicate with the
+router, while Wireshark is used to capture and analyze
+network traffic. The experiment involves preparing the host machine,
+configuring the SNMP manager, constructing the network
+topology, and configuring the SNMP agent on the Cisco router.
+
+\section{Objectives}
+The main objectives of this experiment are:
+
+\begin{itemize}
+    \item Understand the basic operation of SNMP and its
+    role in network management.
+
+    \item Prepare the required software and network
+    environment for SNMP communication.
+
+    \item Install and configure the Microsoft KM-TEST
+    Loopback Adapter.
+
+    \item Configure SnmpB as an SNMP manager and establish
+    an agent profile for the Cisco router.
+
+    \item Construct a network topology using GNS3.
+
+    \item Configure the Cisco router as an SNMP agent
+    using SNMPv2c.
+
+    \item Configure SNMP community strings, access control
+    lists, and trap destinations.
+
+    \item Establish IP connectivity between the host
+    machine and the simulated router.
+\end{itemize}
+
+\section{Theoretical Background}
+%-----------------------------------------------
+
+\subsection{Simple Network Management Protocol}
+
+SNMP is an application-layer protocol designed to facilitate
+the monitoring and management of network devices. It follows
+a manager-agent architecture in which a central management
+system communicates with agents running on managed devices.
+
+The manager sends requests to retrieve management
+information, while the agent processes these requests
+and returns the corresponding responses.
+
+SNMP also supports notifications, allowing agents to
+inform managers about specific events without waiting
+for a request.
+
+\subsection{SNMP Manager and Agent}
+
+The SNMP architecture consists of two main components:
+
+\begin{itemize}
+    \item \textbf{SNMP Manager:} The management application
+    responsible for sending requests, retrieving information,
+    and receiving notifications from managed devices.
+
+    \item \textbf{SNMP Agent:} The software component running
+    on a managed device that collects management information
+    and responds to requests from the manager.
+\end{itemize}
+
+In this experiment, SnmpB acts as the SNMP manager,
+while the Cisco router R1 acts as the SNMP agent.
+
+\subsection{SNMPv2c}
+
+SNMPv2c is a version of SNMP that uses community strings
+to control access to management information. A community string acts as a shared identifier between
+the manager and the agent.
+
+The main access modes include:
+
+\begin{itemize}
+    \item \textbf{Read-Only (RO):} Allows the manager to
+    retrieve information from the device without modifying
+    its configuration.
+
+    \item \textbf{Read-Write (RW):} Allows the manager to
+    retrieve and modify management information.
+\end{itemize}
+
+In this experiment, the community string \texttt{public}
+is configured with read-only access.
+
+SNMPv2c uses UDP port 161 for manager requests and
+responses, while UDP port 162 is commonly used for
+notifications sent to the manager \cite{rfc3417}.
+
+\subsection{Management Information Base (MIB)}
+
+The Management Information Base (MIB) is a collection
+of managed objects that represent information about
+a network device.
+
+Each managed object is identified by a unique
+Object Identifier (OID), which provides a hierarchical
+way of identifying management information.
+
+The system group of SNMPv2-MIB includes several
+important objects:
+
+\begin{itemize}
+    \item \texttt{sysDescr}: Provides a textual
+    description of the device.
+
+    \item \texttt{sysObjectID}: Identifies the
+    device's object identifier.
+
+    \item \texttt{sysUpTime}: Indicates the time
+    since the network management portion of the
+    system was initialized.
+
+    \item \texttt{sysContact}: Specifies the
+    contact information of the device administrator.
+
+    \item \texttt{sysName}: Specifies the
+    administratively assigned device name.
+
+    \item \texttt{sysLocation}: Specifies the
+    physical or logical location of the device.
+\end{itemize}
+
+These objects are defined in the SNMPv2-MIB standard
+\cite{rfc3418}.
+
+\subsection{SNMP Notifications}
+
+SNMP notifications allow an agent to send information
+to the manager when particular events occur.
+
+Examples include LinkUp and LinkDown notifications,
+which indicate changes in the operational state of
+network interfaces.
+
+The router can be configured with a trap destination
+so that notifications are sent to the SNMP manager
+when the corresponding events occur.
+
+%-----------------------------------------------
+\section{Experimental Environment}
+%-----------------------------------------------
+
+\subsection{Required Software}
+
+The experiment requires the installation of the
+following software:
+
+\begin{table}[H]
+\caption{Software Used in the Experiment}
+\label{tab:software}
+\centering
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Software} & \textbf{Purpose} \\
+\hline
+WinPcap & Packet capture support \\
+\hline
+Wireshark & Network packet analysis \\
+\hline
+GNS3 & Network simulation \\
+\hline
+SnmpB & SNMP management application \\
+\hline
+\end{tabular}
+\end{table}
+
+All required applications were installed and prepared
+on the host computer before starting the experiment.
+
+\reportfigure{installed_programs.jpeg}
+{Installed applications displayed in Windows Programs and Features.}
+{fig:software}
+
+\subsection{Network Addressing}
+
+A Microsoft KM-TEST Loopback Adapter was installed
+to provide a network interface for communication
+between the host computer and the simulated router.
+
+The following IP addressing scheme was used:
+
+\begin{table}[H]
+\caption{IP Addressing Configuration}
+\label{tab:ip}
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Device} & \textbf{Interface} & \textbf{IP Address} \\
+\hline
+Host PC & Loop1 & 172.16.0.2/24 \\
+\hline
+Router R1 & FastEthernet0/0 & 172.16.0.1/24 \\
+\hline
+\end{tabular}
+\end{table}
+
+The loopback adapter was renamed to \texttt{Loop1}
+and assigned the IP address \texttt{172.16.0.2}
+with a subnet prefix length of 24.
+
+The following PowerShell commands were used:
+
+\begin{lstlisting}[language=bash]
+$adapter = Get-NetAdapter `
+  -InterfaceDescription "Microsoft KM-TEST Loopback Adapter"
+
+Rename-NetAdapter `
+  -InterfaceDescription "Microsoft KM-TEST Loopback Adapter" `
+  -NewName "Loop1"
+
+New-NetIPAddress `
+  -InterfaceIndex $adapter.ifIndex `
+  -AddressFamily IPv4 `
+  -IPAddress "172.16.0.2" `
+  -PrefixLength 24
+
+route add 172.16.0.0 mask 255.240.0.0 `
+  172.16.0.1 metric 1
+\end{lstlisting}
+
+\reportfigure{loopback_powershell.png}
+{PowerShell configuration of the Microsoft KM-TEST Loopback Adapter.}
+{fig:loopback}
+
+\subsection{Windows Firewall Configuration}
+
+Windows Firewall was configured to allow incoming
+SNMP traffic through UDP ports 161 and 162.
+
+The following command was executed in an
+administrator PowerShell window:
+
+\begin{lstlisting}[language=bash]
+New-NetFirewallRule `
+  -DisplayName "SNMP" `
+  -Direction Inbound `
+  -Action Allow `
+  -Protocol UDP `
+  -LocalPort 161-162
+\end{lstlisting}
+
+This rule allows SNMP packets to reach the host
+machine, enabling communication with the SNMP
+manager application.
+
+\reportfigure{firewall_rule.png}
+{PowerShell output confirming the creation of the SNMP firewall rule.}
+{fig:firewall}
+
+%-----------------------------------------------
+\section{SNMP Manager Configuration}
+%-----------------------------------------------
+
+\subsection{SnmpB Agent Profile}
+
+SnmpB was launched and configured to communicate
+with the Cisco router.
+
+A new agent profile named \texttt{R1} was created
+under the Manage Agent Profiles section.
+
+The profile was configured using the parameters
+shown in Table~\ref{tab:profile}.
+
+\begin{table}[H]
+\caption{SnmpB Agent Profile Parameters}
+\label{tab:profile}
+\centering
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Parameter} & \textbf{Configuration} \\
+\hline
+Profile Name & R1 \\
+\hline
+Agent Address & 172.16.0.1 \\
+\hline
+SNMP Version & SNMPv1, SNMPv2 \\
+\hline
+Read Community & public \\
+\hline
+\end{tabular}
+\end{table}
+
+The agent address corresponds to the IP address
+assigned to the Cisco router's management-facing
+interface.
+
+The read community string was set to
+\texttt{public}, matching the community configured
+on the router.
+
+\reportfigure{snmpb_profile.png}
+{SnmpB agent profile configured for Cisco router R1.}
+{fig:profile}
+
+\subsection{Trap Monitoring}
+
+The Traps tab in SnmpB was opened to monitor
+notifications received from the Cisco router.
+
+The application was left running so that it could
+listen for incoming SNMP notifications during
+the experiment.
+
+This configuration prepares the manager to receive
+trap messages generated by the router.
+
+\reportfigure{snmpb_traps.png}
+{SnmpB Traps window opened and ready to monitor incoming notifications.}
+{fig:traps}
+
+%-----------------------------------------------
+\section{SNMP Agent Configuration on Cisco Router}
+%-----------------------------------------------
+
+\subsection{GNS3 Network Topology}
+
+GNS3 was launched with administrator privileges
+to construct the required network topology.
+
+The topology consisted of the following components:
+
+\begin{itemize}
+    \item A Cisco router named R1.
+    \item A switch named SW1.
+    \item A host-side Loopback connection named Loop1.
+\end{itemize}
+
+The router was connected to the loopback network
+through interface FastEthernet0/0 and to the switch
+through interface FastEthernet1/0, following the
+topology specified in the assignment.
+
+This topology provides the environment required
+to configure and test SNMP communication.
+
+\reportfigure{gns3_topology.png}
+{GNS3 topology showing router R1 connected to Loop1 and SW1.}
+{fig:topology}
+
+\subsection{Wireshark Packet Capture}
+
+A packet capture was started on the connection
+between Loop1 and router R1.
+
+Wireshark was launched through GNS3 to capture
+the traffic exchanged over this connection.
+
+The display filter \texttt{snmp} was applied
+to show only packets related to the Simple Network
+Management Protocol.
+
+This filter makes it easier to identify and
+inspect SNMP messages without interference from
+unrelated network traffic.
+
+\reportfigure{wireshark_filter.png}
+{Wireshark packet capture with the SNMP display filter applied.}
+{fig:wireshark}
+
+\subsection{Cisco Router SNMP Configuration}
+
+After starting the network simulation, the console
+of router R1 was opened to configure its SNMP agent.
+
+The following commands were entered in global
+configuration mode:
+
+\begin{lstlisting}
+configure terminal
+
+snmp-server community public ro SNMP_ACL
+
+snmp-server location any text
+
+snmp-server contact Farida
+
+snmp-server host 172.16.0.2 version 2c public
+
+snmp-server enable traps
+
+ip access-list standard SNMP_ACL
+
+permit 172.16.0.2
+
+exit
+\end{lstlisting}
+
+The commands perform the following functions:
+
+\begin{itemize}
+    \item \texttt{snmp-server community public ro SNMP\_ACL}
+    configures the community string \texttt{public}
+    with read-only access and associates it with
+    the specified access control list.
+
+    \item \texttt{snmp-server location any text}
+    specifies the router's location information.
+
+    \item \texttt{snmp-server contact Farida}
+    specifies the contact information of the
+    network administrator.
+
+    \item \texttt{snmp-server host 172.16.0.2 version 2c public}
+    configures the SNMP manager's IP address as
+    the notification destination and specifies
+    SNMPv2c and the community string.
+
+    \item \texttt{snmp-server enable traps}
+    enables the generation of SNMP notifications.
+
+    \item \texttt{ip access-list standard SNMP\_ACL}
+    creates a standard access control list.
+
+    \item \texttt{permit 172.16.0.2}
+    allows the host with IP address
+    \texttt{172.16.0.2} to access the router
+    using the configured community.
+\end{itemize}
+
+The access control list restricts SNMP read access
+to the specified management host.
+
+The router's FastEthernet0/0 interface was configured
+with the IP address \texttt{172.16.0.1} and
+subnet mask \texttt{255.255.255.0}.
+
+The interface was then enabled using the
+\texttt{no shutdown} command.
+
+The following commands were executed:
+
+\begin{lstlisting}
+configure terminal
+
+interface FastEthernet0/0
+
+ip address 172.16.0.1 255.255.255.0
+
+no shutdown
+\end{lstlisting}
+
+This configuration establishes the router's
+IP connectivity with the host-side loopback
+adapter, which uses the address
+\texttt{172.16.0.2}.
+
+\reportfigure{router_snmp_config.png}
+{Cisco router R1 console showing the SNMP agent configuration.}
+{fig:routerconfig}
+
+
+
+%-----------------------------------------------
+% References
+%-----------------------------------------------
+
+\begin{thebibliography}{00}
+
+\bibitem{assignment}
+Ain Shams University, Faculty of Engineering,
+Computer Engineering and Software Systems Program,
+``CSE363 Network Operation and Management:
+Major Task (1) -- SNMP: Cisco Routers,''
+Laboratory Assignment, 2026.
+
+\bibitem{rfc3411}
+D. Harrington, R. Presuhn, and B. Wijnen,
+``An Architecture for Describing Simple Network
+Management Protocol (SNMP) Management Frameworks,''
+RFC 3411, Dec. 2002.
+[Online]. Available:
+https://www.rfc-editor.org/rfc/rfc3411
+
+\bibitem{rfc3416}
+R. Presuhn, Ed.,
+``Version 2 of the Protocol Operations for the
+Simple Network Management Protocol (SNMP),''
+RFC 3416, Dec. 2002.
+[Online]. Available:
+https://www.rfc-editor.org/rfc/rfc3416
+
+\bibitem{rfc3417}
+R. Presuhn, Ed.,
+``Transport Mappings for the Simple Network
+Management Protocol (SNMP),''
+RFC 3417, Dec. 2002.
+[Online]. Available:
+https://www.rfc-editor.org/rfc/rfc3417
+
+\bibitem{rfc3418}
+R. Presuhn, Ed.,
+``Management Information Base (MIB) for the
+Simple Network Management Protocol (SNMP),''
+RFC 3418, Dec. 2002.
+[Online]. Available:
+https://www.rfc-editor.org/rfc/rfc3418
+
+\end{thebibliography}
+
+\end{document}
+
+Citation example\cite{puente2013review}.
+
+% generate text for the example
+
+%% If you have bibdatabase file and want bibtex to generate the
+%% bibitems, please use
+%%
+\bibliographystyle{IEEEtran} 
+\bibliography{Mybib.bib}
+
+%% else use the following coding to input the bibitems directly in the
+%% TeX file.
+
+% \begin{thebibliography}{00}
+
+% %% \bibitem{label}
+% %% Text of bibliographic item
+
+% \bibitem{}
+
+% \end{thebibliography}
+
+\end{document}
