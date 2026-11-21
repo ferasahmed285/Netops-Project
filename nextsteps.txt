@@ -1,2 +1,0 @@
-try wincap and try the code given by samra
-update report and convert to report not research layout

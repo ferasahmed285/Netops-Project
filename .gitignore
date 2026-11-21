@@ -1,4 +1,17 @@
-/untitled
+########################################
+# Operating system and editor files
+########################################
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*.log
+
+########################################
+# LaTeX generated build files
+# Keep report.tex, report.pdf, and screenshots
+########################################
 *.aux
 *.bbl
 *.blg
@@ -9,7 +22,28 @@
 *.lot
 *.nav
 *.out
+*.pdfsync
+*.run.xml
 *.snm
 *.synctex.gz
 *.toc
 *.vrb
+*.xdv
+
+########################################
+# GNS3 runtime and temporary files
+# Keep topology, configurations, and captures
+########################################
+*.gns3project~
+*.bak
+*.lock
+project-files/tmp/
+project-files/log/
+project-files/logs/
+project-files/dynamips/dynamips.exe
+dynamips.log
+
+########################################
+# Temporary project folders
+########################################
+/untitled
