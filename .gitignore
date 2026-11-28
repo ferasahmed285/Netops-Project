@@ -34,6 +34,7 @@ Thumbs.db
 # GNS3 runtime and temporary files
 # Keep topology, configurations, and captures
 ########################################
+/MT1_Portable.gns3project
 *.gns3project~
 *.bak
 *.lock
