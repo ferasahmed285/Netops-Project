@@ -3,8 +3,6 @@
 \usepackage[left=25mm,right=25mm,top=25mm,bottom=25mm]{geometry}
 \usepackage{graphicx}
 \usepackage{float}
-\usepackage{placeins}
-\usepackage{longtable}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{listings}
@@ -55,20 +53,25 @@
 \newcommand{\reportfigure}[3]{%
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\linewidth,height=0.70\textheight,keepaspectratio]{#1}
+\includegraphics[width=0.96\linewidth,height=0.72\textheight,keepaspectratio]{\detokenize{#1}}
 \caption{#2}
-\label{fig:\thefigure}
+\label{fig:#3}
 \end{figure}
 }
 
+\newcommand{\reporttableentry}[1]{%
+\addcontentsline{lof}{figure}{Table \thetable: #1}%
+}
+
 \begin{document}
+\hypersetup{pageanchor=false}
 \pagenumbering{roman}
 \pagestyle{empty}
 
 % Cover page
 \begin{titlepage}
   \centering
-  \includegraphics[width=0.24\textwidth]{Ain Shams logo.jpg}\\[8mm]
+  \includegraphics[width=0.24\textwidth]{ain-shams-university-logo.jpg}\\[8mm]
 
   {\large\bfseries Ain Shams University}\\[2mm]
   {\large Computer \& AI Engineering Program}\\[2mm]
@@ -85,12 +88,14 @@
                   & Hisham Mohamed Abdrabelrasoul -- 23P0259 \\
     \addlinespace
     Submitted to: & Dr. Wagdy Anis Aziz                      \\
+                  & Dr. Vivian Saad                           \\
   \end{tabular}
 
   \vfill
   {\large Academic Year 2026/2027 -- Fall 2026}
 \end{titlepage}
 
+\hypersetup{pageanchor=true}
 \clearpage
 \pagenumbering{roman}
 \pagestyle{fancy}
@@ -106,12 +111,12 @@
 
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
-This report presents the configuration and verification of SNMPv2c on a Cisco IOS router simulated in GNS3. The experimental environment uses a Microsoft KM-TEST Loopback Adapter, SnmpB as the network management application, and Wireshark as the packet analyzer. The report documents the installed software, host addressing and firewall configuration, SnmpB agent profile, R1 SNMP agent configuration, system MIB walk, and SNMP packet capture. It also analyzes LinkUp and LinkDown interface notifications generated when FastEthernet0/1 is enabled and disabled. The successful system walk confirms read-only access to R1, while the trap captures demonstrate that router event notifications were sent to the management host.
+This report presents the configuration and verification of SNMPv2c on a Cisco IOS router simulated in GNS3. The experimental environment uses a Microsoft KM-TEST Loopback Adapter, SnmpB as the network management application, and Wireshark as the packet analyzer. The report documents the installed software, host addressing and firewall configuration, SnmpB agent profile, R1 SNMP agent configuration, system MIB walk, and SNMP packet capture. The supplied evidence confirms the system walk and the LinkDown notification for FastEthernet0/1. An initial SnmpB screenshot also shows a LinkUp notification for FastEthernet0/0, but the requested LinkUp trap bindings for the test interface are not documented because the step 13 screenshot was unavailable.
 
 \section{Introduction}
 Modern networks contain many interconnected devices that require continuous monitoring and management. The Simple Network Management Protocol (SNMP) provides a standardized method for retrieving device information, changing supported configuration parameters, and reporting important events.
 
-This report documents the configuration and testing of SNMP on a Cisco router using GNS3. SnmpB was used as the SNMP manager, Wireshark captured and analyzed protocol traffic, and a Microsoft KM-TEST Loopback Adapter connected the host computer to the simulated network. The completed work demonstrates SNMPv2c communication, MIB traversal, initial notifications, and LinkUp and LinkDown trap generation.
+This report documents the configuration and testing of SNMP on a Cisco router using GNS3. SnmpB was used as the SNMP manager, Wireshark captured and analyzed protocol traffic, and a Microsoft KM-TEST Loopback Adapter connected the host computer to the simulated network. The supplied evidence demonstrates SNMPv2c communication, MIB traversal, initial notification reception, and a LinkDown trap for the test interface. The requested LinkUp binding evidence for that interface is unavailable.
 
 \section{Objectives}
 The objectives of the major task are:
@@ -123,7 +128,7 @@ The objectives of the major task are:
   \item Construct the specified GNS3 topology and capture SNMP traffic.
   \item Configure R1 as an SNMPv2c agent with a community string and access control.
   \item Verify system MIB information using an SNMP walk.
-  \item Observe initial traps, LinkUp traps, and LinkDown traps.
+  \item Observe initial traps and document the LinkDown test, noting the unavailable LinkUp bindings screenshot.
 \end{itemize}
 
 \section{Assignment Requirements and Coverage}
@@ -132,7 +137,7 @@ The report follows the four groups of tasks specified in the assignment:
   \item \textbf{Lab setup:} install WinPcap, Wireshark, GNS3, and SnmpB; create the Loopback Adapter; configure Loop1 and the Windows Firewall; and provide the corresponding screenshots.
   \item \textbf{SNMP manager configuration:} create the R1 profile with address \texttt{172.16.0.1}, SNMPv1/SNMPv2 support, read community \texttt{public}, and monitor the SnmpB Traps tab.
   \item \textbf{SNMP agent configuration:} construct the GNS3 topology, capture on the Loop1-to-R1 link, configure R1, perform a system walk, and capture SNMP traffic in Wireshark.
-  \item \textbf{Interface trap verification:} enable and disable FastEthernet0/1, observe LinkUp and LinkDown traps, inspect bindings, and examine the final trap in Wireshark.
+  \item \textbf{Interface trap verification:} enable and disable the test interface, observe the LinkDown trap and bindings, and examine the final trap in Wireshark. The step 13 screenshot of the requested LinkUp bindings is unavailable.
 \end{enumerate}
 
 \section{Theoretical Background}
@@ -140,7 +145,25 @@ The report follows the four groups of tasks specified in the assignment:
 SNMP follows a manager-agent architecture. The manager sends requests to retrieve or update management information, while an agent running on a managed device processes requests and returns responses. SNMP notifications may also be sent by an agent without a preceding request. The principal components in this task are SnmpB (manager) and Cisco router R1 (agent).
 
 \subsection{SNMPv1 and SNMPv2c}
-SNMPv1 and SNMPv2c use a community string as a shared credential for access control. Read-only communities allow retrieval of management information, while read-write communities can also permit modifications. This task uses SNMPv2c with the \texttt{public} community. UDP port 161 carries manager-agent requests and responses, and UDP port 162 receives notifications at the management host.
+SNMPv1 and SNMPv2c use community strings for access control and do not encrypt management traffic. Read-only communities allow retrieval of management information, while read-write communities can also permit modifications. Both versions use UDP port 161 for manager-agent requests and responses and UDP port 162 for notifications. SNMPv2c adds GetBulk, which can retrieve multiple variable bindings in one request and reduce the number of exchanges needed for a MIB walk [3, 6].
+
+\begin{table}[H]
+  \centering
+  \caption{Comparison of SNMPv1 and SNMPv2c}
+  \reporttableentry{Comparison of SNMPv1 and SNMPv2c}
+  \label{tab:snmp-version-comparison}
+  \begin{tabular}{>{\bfseries}p{35mm}p{55mm}p{55mm}}
+    \toprule
+    Feature & SNMPv1 & SNMPv2c \\
+    \midrule
+    MIB traversal & Repeated GetNext requests & GetBulk can retrieve multiple variable bindings per request \\
+    Access control & Community string & Community string \\
+    Traffic privacy & No encryption & No encryption \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The capture evidence in this report shows SNMPv2c traffic. The comparison above describes protocol capabilities; it is not presented as a separate controlled packet-capture comparison between the versions.
 
 \subsection{MIB and OIDs}
 The Management Information Base (MIB) is a hierarchical collection of objects that represent a managed device. Each object is identified by an Object Identifier (OID). The \texttt{system} group contains objects such as \texttt{sysDescr}, \texttt{sysObjectID}, \texttt{sysUpTime}, \texttt{sysContact}, \texttt{sysName}, and \texttt{sysLocation}.
@@ -150,18 +173,18 @@ SNMP notifications inform the manager that a device event occurred. LinkUp and L
 
 \section{Experimental Environment}
 \subsection{Required Software}
-The required software was installed before configuring the network. Table~\ref{tab:software} summarizes the applications used.
+The host software visible in the supplied evidence is summarized in Table~\ref{tab:software}.
 
 \begin{table}[H]
   \centering
   \caption{Software used in the experiment}
-  \addcontentsline{lof}{figure}{Table 1: Software used in the experiment}
+  \reporttableentry{Software used in the experiment}
   \label{tab:software}
   \begin{tabular}{>{\bfseries}p{35mm}p{95mm}}
     \toprule
     Software  & Purpose                                                   \\
     \midrule
-    WinPcap   & Packet-capture support used with Wireshark and GNS3.      \\
+    Npcap     & Packet-capture driver shown in the host's Programs and Features list. \\
     Wireshark & Captures and filters SNMP packets.                        \\
     GNS3      & Emulates the Cisco router and network topology.           \\
     SnmpB     & Acts as the SNMP MIB browser, manager, and trap receiver. \\
@@ -169,7 +192,9 @@ The required software was installed before configuring the network. Table~\ref{t
   \end{tabular}
 \end{table}
 
-\reportfigure{installed\_programs.jpeg}{Programs and Features showing the required software installed on the host.}{0.82}
+The assignment specifies WinPcap, while the supplied Programs and Features screenshot shows Npcap. This report identifies the capture driver visible in the evidence and does not claim that WinPcap was separately installed.
+
+\reportfigure{part1-step01-installed-software.jpeg}{Programs and Features showing Wireshark, GNS3, SnmpB, and Npcap installed on the host.}{installed-software}
 
 \subsection{Network Addressing}
 The loopback adapter provides the host-side endpoint for communication with the Cisco router. Table~\ref{tab:addressing} shows the addressing scheme.
@@ -178,7 +203,7 @@ The Microsoft KM-TEST Loopback Adapter was installed through Windows Hardware Wi
 \begin{table}[H]
   \centering
   \caption{IP addressing configuration}
-  \addcontentsline{lof}{figure}{Table 2: IP addressing configuration}
+  \reporttableentry{IP addressing configuration}
   \label{tab:addressing}
   \begin{tabular}{>{\bfseries}p{35mm}p{45mm}p{50mm}}
     \toprule
@@ -200,7 +225,7 @@ New-NetIPAddress -InterfaceIndex $adapter.ifIndex -AddressFamily IPv4 `
 Route add 172.16.0.0 mask 255.240.0.0 172.16.0.1 metric 1
 \end{lstlisting}
 
-\reportfigure{loopback\_powershell.png}{PowerShell configuration of the Loop1 adapter.}{0.78}
+\reportfigure{part1-step05-loopback-adapter-powershell.png}{PowerShell output showing Loop1 configured as 172.16.0.2/24 and the static route added.}{loopback-configuration}
 
 \subsection{Windows Firewall Configuration}
 The following inbound UDP firewall rule was created so that SnmpB could receive SNMP notifications on ports 161 and 162:
@@ -210,16 +235,16 @@ New-NetFirewallRule -DisplayName "SNMP" -Direction Inbound -Action Allow `
   -Protocol UDP -LocalPort 161-162
 \end{lstlisting}
 
-\reportfigure{firewall\_rule.png}{PowerShell output confirming creation of the SNMP firewall rule.}{0.80}
+\reportfigure{part1-step06-snmp-firewall-rule.png}{PowerShell output confirming creation of the inbound UDP firewall rule for ports 161--162.}{firewall-rule}
 
 \section{SNMP Manager Configuration}
 \subsection{SnmpB Agent Profile}
-SnmpB was configured with an agent profile for R1. Table~\ref{tab:profile} lists the profile parameters. The screenshot in Figure~\ref{fig:profile} verifies the R1 profile, address, port, retry, timeout, and SNMPv1/SNMPv2 selection.
+SnmpB was configured with an agent profile for R1. Table~\ref{tab:profile} lists the profile parameters. Figure~\ref{fig:snmpb-profile} verifies the R1 profile, address, port, retry, timeout, and SNMPv1/SNMPv2 selection.
 
 \begin{table}[H]
   \centering
   \caption{SnmpB R1 agent profile}
-  \addcontentsline{lof}{figure}{Table 3: SnmpB R1 agent profile}
+  \reporttableentry{SnmpB R1 agent profile}
   \label{tab:profile}
   \begin{tabular}{>{\bfseries}p{50mm}p{70mm}}
     \toprule
@@ -233,23 +258,25 @@ SnmpB was configured with an agent profile for R1. Table~\ref{tab:profile} lists
   \end{tabular}
 \end{table}
 
-\reportfigure{snmpb\_profile.png}{SnmpB R1 profile: agent address 172.16.0.1 and port 161, with SNMPv1 and SNMPv2 enabled.}{0.78}
+\reportfigure{part2-step03-snmpb-r1-agent-profile.png}{SnmpB R1 profile: agent address 172.16.0.1 and port 161, with SNMPv1 and SNMPv2 enabled.}{snmpb-profile}
 
 \subsection{Trap Monitoring}
 The SnmpB Traps tab was opened before router configuration. SnmpB was left running to receive notifications generated by R1.
+
+\reportfigure{part2-step04-snmpb-trap-monitor-ready.png}{SnmpB Traps tab open and waiting before R1 sends notifications.}{trap-monitor-ready}
 
 \section{GNS3 Topology and Packet Capture}
 \subsection{GNS3 Network Topology}
 GNS3 was run as administrator. The topology contains the host-side Loop1 connection, Cisco router R1, and switch SW1. R1 is connected to Loop1 on FastEthernet0/0 and to SW1 on FastEthernet0/1.
 
-\reportfigure{gns3\_topology.png}{GNS3 topology showing the Loop1 cloud, Cisco router R1, switch SW1, and their management connections.}{0.82}
+\reportfigure{part3-step02-gns3-topology.png}{GNS3 topology showing the Loop1 cloud, Cisco router R1, switch SW1, and their management connections.}{gns3-topology}
 
 \subsection{Wireshark Capture}
 A capture was started on the Loop1-to-R1 link, and the display filter \texttt{snmp} was applied. This filter isolates SNMP manager requests, agent responses, and trap notifications.
 The capture was created by right-clicking the link from Loop1 to R1 and selecting the capture option for R1 Ethernet0/0. The network was then started using GNS3's green run control.
 The capture distinguishes the request/response direction from the notification direction: requests and responses use UDP port 161, while notifications from R1 are sent toward UDP port 162 on the host.
 
-\reportfigure{wireshark\_filter.png}{Wireshark capture configured with the \texttt{snmp} display filter on the Loop1-to-R1 link.}{0.82}
+\reportfigure{part3-steps03-04-wireshark-snmp-capture-filter.png}{Wireshark capture configured on the Loop1-to-R1 link with the \texttt{snmp} display filter before packets were displayed.}{wireshark-filter}
 
 \section{SNMP Agent Configuration on R1}
 After starting the topology, the R1 console was opened. The router was configured in privileged global configuration mode as follows:
@@ -271,38 +298,36 @@ no shutdown
 
 The read-only community \texttt{public} is associated with access list \texttt{SNMP\_ACL}, which permits only host \texttt{172.16.0.2}. The \texttt{snmp-server host} command defines 172.16.0.2 as the trap destination using SNMPv2c.
 
-\reportfigure{console showing startup.png}{R1 console during startup, before the interface and SNMP configuration commands are entered.}{0.82}
+\reportfigure{part3-step06-r1-router-console.png}{R1 console opened after starting the GNS3 topology, before the SNMP configuration commands are entered.}{router-startup}
 
 \section{Initial SNMP Verification}
 \subsection{Trap Reception}
-After R1 was configured and the network started, the Traps tab remained open in SnmpB. The subsequent router state changes populated this window with notifications. The initial trap view was therefore used to verify that the manager was listening rather than as separate evidence for the LinkUp/LinkDown tests.
+After R1 was configured and the network started, the Traps tab remained open in SnmpB. The supplied trap log contains two startup notifications and a LinkUp notification whose bindings identify FastEthernet0/0. This verifies that SnmpB received notifications, but it does not serve as evidence for the later FastEthernet0/1 LinkUp test in assignment step 13.
+
+\reportfigure{part3-step09-initial-snmp-trap-log.png}{SnmpB trap log showing startup notifications and a LinkUp binding for FastEthernet0/0; this is initial trap-reception evidence for assignment step 9, not step 13.}{initial-trap-log}
 
 \subsection{SNMP System Walk}
 In the SnmpB Tree window, the \texttt{system} subtree was selected and Walk was executed using the R1 profile. The walk retrieved system MIB values and demonstrated successful read-only SNMPv2c communication.
 The captured result contained nine system objects, including \texttt{sysDescr}, \texttt{sysObjectID}, \texttt{sysUpTime}, \texttt{sysContact}, \texttt{sysName}, \texttt{sysLocation}, and the associated service values. Its values consistently identify R1, contact \texttt{feras}, and location \texttt{alexandria}.
 
-\reportfigure{snmpb walk.png}{SnmpB walk of the \texttt{system} subtree showing system description, uptime, contact \texttt{feras}, name \texttt{R1}, and location \texttt{alexandria}.}{0.82}
-\reportfigure{Wireshark caught traps+walk.png}{Combined Wireshark evidence: Get and Response packets from the SNMP walk and trap packets received on the Loop1 connection.}{0.82}
+\reportfigure{part3-step10-snmpb-system-mib-walk.png}{SnmpB walk of the \texttt{system} subtree showing system description, uptime, contact \texttt{feras}, name \texttt{R1}, and location \texttt{alexandria}.}{system-walk}
+\reportfigure{part3-step11-wireshark-walk-and-trap-capture.png}{Wireshark capture showing SNMP walk requests and responses together with router trap packets.}{walk-and-trap-capture}
 \subsection{Wireshark SNMP Analysis}
 The Wireshark filter view confirmed captured Get-Bulk requests, Get-Bulk responses, and notification packets between 172.16.0.2 and 172.16.0.1. The packet details provide the SNMPv2c community, request identifiers, returned OIDs, UDP source/destination ports, and notification variable bindings.
 
-\section{LinkUp and LinkDown Trap Testing}
-\subsection{LinkUp Trap}
-Interface FastEthernet0/1 was enabled on R1:
+\section{Interface Link Notification Test}
+\subsection{Assignment Step 12: Enable the Test Interface}
+The assignment's sample command names interface \texttt{e1/0}. The supplied GNS3 topology and R1 console instead identify the connected test interface as FastEthernet0/1, so that is the interface shown in the recorded commands:
 
 \begin{lstlisting}[language=bash]
 interface FastEthernet0/1
 no shutdown
 \end{lstlisting}
 
-This interface-state change generated a LinkUp trap. SnmpB showed the trap and its variable bindings, including interface information and link state.
+\subsection{Assignment Step 13: LinkUp Bindings}
+The required screenshot of the SnmpB Traps window showing the LinkUp bindings for the test interface was not captured. The available LinkUp screenshots show FastEthernet0/0 and therefore cannot be used to claim that step 13 was verified for FastEthernet0/1.
 
-\reportfigure{snmpb traps showing linkup.png}{SnmpB trap log for the LinkUp event, showing the enterprise notification, SNMPv2c version, agent address 172.16.0.1, and agent port 50150.}{0.82}
-\reportfigure{linkup binding.png}{Detailed SnmpB bindings for the LinkUp trap, including the changed interface and its up state.}{0.82}
-\reportfigure{last wireshark trap.png}{Wireshark's last captured notification, decoded as SNMPv2-trap with the interface LinkUp binding.}{0.82}
-\reportfigure{wireshark trap for 00up.png}{Wireshark packet-detail view of the captured LinkUp notification and its OID/binding fields.}{0.82}
-
-\subsection{LinkDown Trap}
+\subsection{Assignment Step 14: Disable the Test Interface}
 Interface FastEthernet0/1 was then shut down:
 
 \begin{lstlisting}[language=bash]
@@ -310,18 +335,27 @@ interface FastEthernet0/1
 shutdown
 \end{lstlisting}
 
-The state transition generated a LinkDown trap at the SNMP manager.
-The available console and Wireshark evidence demonstrate the shutdown and the resulting notification. A separate SnmpB screenshot showing LinkDown variable bindings was not present in the supplied image set, so no binding evidence is invented in this section.
+The R1 console records both the preceding \texttt{no shutdown} and this \texttt{shutdown} command for FastEthernet0/1:
 
-\reportfigure{Console after all instructions.png}{Final R1 console sequence showing FastEthernet0/1 shutdown, subsequent interface-link changes, and the entered SNMP configuration.}{0.82}
+\reportfigure{part3-steps07-08-12-14-r1-configuration-and-interface-test.png}{R1 console showing SNMP/interface configuration and the FastEthernet0/1 enable and shutdown sequence used for assignment steps 12 and 14.}{interface-state-test}
+
+\subsection{Assignment Step 15: SnmpB LinkDown Trap}
+The SnmpB trap log records a LinkDown notification from R1. Its bindings identify interface index 2, FastEthernet0/1, and the administrative-down state, providing direct evidence for the requested LinkDown test.
+
+\reportfigure{part3-step15-snmpb-linkdown-trap-bindings.png}{SnmpB LinkDown trap and bindings for FastEthernet0/1, including its administratively down state.}{linkdown-trap}
+
+\subsection{Assignment Step 16: Wireshark Trap Inspection}
+The final screenshot shows the selected SNMPv2 trap packet sent from R1 (172.16.0.1) to the management host (172.16.0.2) on UDP port 162. The packet bytes include the FastEthernet0/1 administrative-down binding.
+
+\reportfigure{part3-step16-wireshark-linkdown-packet.png}{Wireshark packet details for the LinkDown notification, with the FastEthernet0/1 administrative-down binding.}{linkdown-packet}
 
 \section{Results and Discussion}
 The experiment successfully established SNMP communication between the Windows host and Cisco router R1. The loopback address, static route, firewall rule, and R1 interface configuration provided bidirectional UDP connectivity. SnmpB received the router profile and returned system MIB values during the walk, confirming that the read-only community and access control list were configured correctly.
 
-The packet capture showed SNMP traffic on UDP ports 161 and 162. Trap testing verified the notification mechanism: bringing FastEthernet0/1 up produced a LinkUp notification, and shutting FastEthernet0/1 down produced a LinkDown notification. The variable bindings supplied additional interface information in each trap, demonstrating the event-reporting role of SNMP in network monitoring.
+The packet capture showed SNMP traffic on UDP ports 161 and 162. The supplied evidence directly verifies the LinkDown notification for FastEthernet0/1 in both SnmpB and Wireshark. Although an initial SnmpB screenshot contains a LinkUp notification, its binding identifies FastEthernet0/0; it does not verify the FastEthernet0/1 LinkUp step. The requested step 13 bindings screenshot is missing, so that part of the task remains undocumented rather than inferred from unrelated evidence.
 
 \section{Conclusion}
-This task demonstrated the complete setup of SNMP on a simulated Cisco router. The required software and loopback network were installed, R1 was configured as an SNMPv2c agent, and SnmpB was configured as the manager and trap receiver. Wireshark was used to validate the SNMP packets. Successful system MIB walks and LinkUp/LinkDown traps confirm that monitoring and event notification were functioning in the tested environment.
+This task documented the configuration of SNMP on a simulated Cisco router. The host software and loopback network shown in the supplied evidence were configured, R1 was set up as an SNMPv2c agent, and SnmpB was used as the manager and trap receiver. The system walk and LinkDown notification are supported by the supplied screenshots. The requested LinkUp bindings evidence for assignment step 13 was not captured; the available FastEthernet0/0 LinkUp screenshot is identified only as initial trap-reception evidence.
 
 \clearpage
 \section*{References}
@@ -332,6 +366,7 @@ This task demonstrated the complete setup of SNMP on a simulated Cisco router. T
   \item R. Presuhn, Ed., ``Version 2 of the Protocol Operations for the Simple Network Management Protocol (SNMP),'' RFC 3416, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3416}
   \item R. Presuhn, Ed., ``Transport Mappings for the Simple Network Management Protocol (SNMP),'' RFC 3417, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3417}
   \item R. Presuhn, Ed., ``Management Information Base (MIB) for the Simple Network Management Protocol (SNMP),'' RFC 3418, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3418}
+  \item J. D. Case, M. Fedor, M. Schoffstall, and J. Davin, ``A Simple Network Management Protocol (SNMP),'' RFC 1157, May 1990. \url{https://www.rfc-editor.org/rfc/rfc1157}
 \end{enumerate}
 
 \end{document}

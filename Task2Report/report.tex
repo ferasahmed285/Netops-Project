@@ -1,0 +1,252 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[left=25mm,right=25mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nottoc]{tocbibind}
+\usepackage{tocloft}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{linkblue}{RGB}{0,82,155}
+\hypersetup{colorlinks=true,linkcolor=linkblue,urlcolor=linkblue,citecolor=linkblue}
+
+\graphicspath{{./}{../Task1Report/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setstretch{1.12}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{1em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codegray},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  columns=fullflexible,
+  xleftmargin=3mm,
+  xrightmargin=3mm
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{15pt}
+\fancyhf{}
+\fancyhead[L]{CSE363 -- Network Operation and Management}
+\fancyhead[R]{Major Task 2}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\reportfigure}[3]{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth,height=0.72\textheight,keepaspectratio]{\detokenize{#1}}
+\caption{#2}
+\label{fig:#3}
+\end{figure}
+}
+
+\newcommand{\reporttableentry}[1]{%
+\addcontentsline{lof}{figure}{Table \thetable: #1}%
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\pagenumbering{roman}
+\pagestyle{empty}
+
+\begin{titlepage}
+  \centering
+  \includegraphics[width=0.24\textwidth]{ain-shams-university-logo.jpg}\\[8mm]
+
+  {\large\bfseries Ain Shams University}\\[2mm]
+  {\large Computer \& AI Engineering Program}\\[2mm]
+  {\large CSE363 -- Network Operation and Management}\\[18mm]
+
+  \rule{\textwidth}{0.8pt}\\[5mm]
+  {\LARGE\bfseries Major Task (2)}\\[4mm]
+  {\Large\bfseries SNMPv3 Security and Packet Analysis}\\[5mm]
+  \rule{\textwidth}{0.8pt}\\[18mm]
+
+  \begin{tabular}{>{\bfseries}l l}
+    Prepared by:  & Farida Tawfik Abdou -- 2201367           \\
+                  & Ferass Ahmed Mostafa -- 23P0304          \\
+                  & Hisham Mohamed Abdrabelrasoul -- 23P0259 \\
+    \addlinespace
+    Submitted to: & Dr. Wagdy Anis Aziz                      \\
+                  & Dr. Vivian Saad                          \\
+  \end{tabular}
+
+  \vfill
+  {\large Academic Year 2026/2027 -- Fall 2026}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\clearpage
+\pagenumbering{roman}
+\pagestyle{fancy}
+\setcounter{page}{1}
+
+\tableofcontents
+\clearpage
+\renewcommand{\listfigurename}{Table of Figures and Tables}
+\listoffigures
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+This report documents the configuration and verification of SNMPv3 security on Cisco router R1. The work defines an authoritative engine ID, views, groups, and two USM users, then configures corresponding SNMPv3 profiles in SnmpB. System MIB queries verify authenticated and encrypted access, while a write attempt with USER2 demonstrates the effect of its read-only group configuration. Wireshark captures show the SNMPv3 GetBulk exchange first as an encrypted PDU that cannot be decrypted without the privacy keys, and then as a decoded exchange after the SNMP users are added to Wireshark. The network foundation is the same as Major Task 1 and is not repeated as setup evidence, as directed by the assignment.
+
+\section{Introduction}
+SNMPv3 adds user-based security and access control to SNMP management. Its User-based Security Model (USM) supports message authentication and privacy, while the View-based Access Control Model (VACM) controls which management objects a group may read or write [2, 4]. These controls are demonstrated here with two users configured for the \texttt{authPriv} security level.
+
+The report focuses on the Major Task 2 requirements: configuring R1, creating the two SnmpB user and agent profiles, testing system MIB access and write restrictions, and interpreting Wireshark captures. The underlying GNS3 and host connectivity setup is inherited from Major Task 1; the assignment explicitly does not require repeating those setup screenshots [1].
+
+\section{Objectives and Assignment Coverage}
+The experiment addresses the following requirements:
+\begin{itemize}[leftmargin=*]
+  \item Configure SNMPv3 engine ID \texttt{123456789A}, the \texttt{VIEW\_SYSTEM} and \texttt{VIEW\_ALL} views, and groups \texttt{GROUP1} and \texttt{GROUP2}.
+  \item Add \texttt{USER1} and \texttt{USER2} with SHA authentication and DES privacy, and verify the resulting router groups and users.
+  \item Create matching USM and agent profiles in SnmpB for both users.
+  \item Walk \texttt{mib-2.system}, update system contact and location using USER1, and verify the updated values.
+  \item Attempt a system contact write with USER2 and examine the router's access-denied result.
+  \item Capture an SNMPv3 GetBulk exchange in Wireshark, observe the privacy-key warning, and then inspect the decoded packet after configuring the SNMP users.
+\end{itemize}
+
+\section{SNMPv3 Security Design}
+\subsection{Security Model}
+SNMPv3 USM identifies a request by its security name and can authenticate and encrypt its scoped PDU. At the \texttt{authPriv} level, both authentication and privacy are enabled; the configured algorithms in this task are SHA and DES, respectively [2]. The authentication and privacy passphrases are configured in the lab but are masked in the SnmpB profile screenshots.
+
+VACM associates a security group with read, write, and notification views. The \texttt{VIEW\_\hspace{0pt}SYSTEM} view includes the \texttt{system} subtree, while \texttt{VIEW\_ALL} includes the \texttt{iso} subtree. GROUP1 is configured with \texttt{VIEW\_\hspace{0pt}SYSTEM} as its write view. GROUP2 uses \texttt{VIEW\_ALL} as its read view. The router's \texttt{show snmp group} output also reports the default \texttt{v1default} read view for GROUP1; this observed value is preserved rather than treating GROUP1's reads as limited to its write view.
+
+\subsection{Router Configuration}
+The following configuration was entered on R1. The final duplicate \texttt{VIEW\_ALL} command visible in the console evidence is omitted here because it repeats the same view definition.
+
+\begin{lstlisting}
+enable
+configure terminal
+snmp-server engineID local 123456789A
+snmp-server view VIEW_SYSTEM system included
+snmp-server view VIEW_ALL iso included
+snmp-server group GROUP1 v3 priv write VIEW_SYSTEM
+snmp-server group GROUP2 v3 priv read VIEW_ALL
+snmp-server user USER1 GROUP1 v3 auth sha Auth1 priv des56 Enc1
+snmp-server user USER2 GROUP2 v3 auth sha Auth2 priv des56 Enc2
+end
+show snmp group
+show snmp user
+\end{lstlisting}
+
+Table~\ref{tab:groups} summarizes the required group access, while Figures~\ref{fig:router-config} and~\ref{fig:router-users} document the entered commands and the router's resulting group and user state.
+
+\begin{table}[H]
+  \centering
+  \caption{SNMPv3 group and view configuration}
+  \label{tab:groups}
+  \reporttableentry{SNMPv3 group and view configuration}
+  \begin{tabular}{>{\bfseries}L{22mm}L{27mm}L{48mm}L{40mm}}
+    \toprule
+    Group  & Security level & Read view shown/configured         & Write view            \\
+    \midrule
+    GROUP1 & v3 priv        & \texttt{v1default} (router output) & \texttt{VIEW\_SYSTEM} \\
+    GROUP2 & v3 priv        & \texttt{VIEW\_ALL}                 & None shown            \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\reportfigure{part2-steps05-07-r1-snmpv3-configuration.jpeg}{R1 console showing the engine ID, views, groups, and USER1/USER2 configuration commands.}{router-config}
+\reportfigure{part2-steps08-09-r1-group-user-verification.jpeg}{R1 \texttt{show snmp group} and \texttt{show snmp user} output, including both active users and their SHA/DES protocols.}{router-users}
+
+\section{SnmpB Configuration}
+\subsection{USM User Profiles}
+SnmpB was configured with a USM entry for each router user. Both entries use SHA for authentication and DES for privacy. Figure~\ref{fig:usm-user1} and Figure~\ref{fig:usm-user2} show the user names and selected algorithms; the password fields are masked by the application.
+
+\reportfigure{part3-step03-user1-usm-profile.jpeg}{SnmpB USM profile for USER1 with SHA authentication and DES privacy.}{usm-user1}
+\reportfigure{part3-step04-user2-usm-profile.jpeg}{SnmpB USM profile for USER2 with SHA authentication and DES privacy.}{usm-user2}
+
+\subsection{Agent Profiles}
+Two SnmpB agent profiles target R1 at \texttt{172.16.0.1}, UDP port 161, with SNMPv3 enabled. The SNMPv3 settings select the corresponding security name and \texttt{authPriv}; the context name and context engine ID are left blank in accordance with the assignment [1].
+
+\begin{table}[H]
+  \centering
+  \caption{SnmpB SNMPv3 agent profile settings}
+  \label{tab:profiles}
+  \reporttableentry{SnmpB SNMPv3 agent profile settings}
+  \begin{tabular}{>{\bfseries}L{45mm}L{39mm}L{39mm}}
+    \toprule
+    Parameter                & R1USER1           & R1USER2           \\
+    \midrule
+    Agent address and port   & 172.16.0.1:161    & 172.16.0.1:161    \\
+    SNMP version             & SNMPv3            & SNMPv3            \\
+    Security name            & USER1             & USER2             \\
+    Security level           & \texttt{authPriv} & \texttt{authPriv} \\
+    Context name / engine ID & Blank / blank     & Blank / blank     \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The paired screenshots show both the general connection settings and the SNMPv3 security settings for each profile.
+\reportfigure{part3-steps07-09-user1-agent-profile-general.jpeg}{General properties of the SnmpB R1USER1 profile, targeting 172.16.0.1 with SNMPv3 enabled.}{profile-user1}
+\reportfigure{part3-steps07-09-user1-agent-profile-security.jpeg}{SNMPv3 properties for R1USER1: USER1, \texttt{authPriv}, and blank context fields.}{security-user1}
+\reportfigure{part3-steps08-09-user2-agent-profile-general.jpeg}{General properties of the SnmpB R1USER2 profile, targeting 172.16.0.1 with SNMPv3 enabled.}{profile-user2}
+\reportfigure{part3-steps08-09-user2-agent-profile-security.jpeg}{SNMPv3 properties for R1USER2: USER2, \texttt{authPriv}, and blank context fields.}{security-user2}
+
+\section{System MIB Read and Write Tests}
+\subsection{USER1 Read and Write Verification}
+The \texttt{mib-2.system} subtree was walked using USER1. USER1 then set \texttt{sysContact} to \texttt{hisham} and \texttt{sysLocation} to \texttt{cairo}, as displayed in the supplied test screenshots. A repeated system walk returned the updated contact and location. The captured value \texttt{hisham} is reported as shown; it is not expanded into a full name because the screenshot itself supplies only that string.
+
+\reportfigure{part3-step10-user1-initial-system-walk.jpeg}{Initial USER1 walk of the system MIB before the contact and location updates.}{walk-before}
+\reportfigure{part3-step11-user1-set-syscontact.jpeg}{Successful USER1 SET of \texttt{sysContact} to \texttt{hisham}.}{set-contact}
+\reportfigure{part3-step12-user1-set-syslocation.jpeg}{Successful USER1 SET of \texttt{sysLocation} to \texttt{cairo}.}{set-location}
+\reportfigure{part3-step13-user1-updated-system-walk.jpeg}{Repeated USER1 system walk showing the updated contact \texttt{hisham} and location \texttt{cairo}.}{walk-after}
+
+\subsection{USER2 Read and Write Verification}
+The evidence shows that USER2 can read the system subtree and retrieve the updated contact and location. A SET attempt against \texttt{sysContact} using USER2 returned \texttt{Cannot access variable, No Access}. This is consistent with the absence of a write view for GROUP2 in the router output and demonstrates the intended distinction between USER1's write permission and USER2's read access.
+
+\reportfigure{part3-user2-read-only-system-walk.jpeg}{USER2 system walk returning the current system objects, including contact \texttt{hisham} and location \texttt{cairo}.}{user2-read}
+\reportfigure{part3-steps14-15-user2-syscontact-write-denied.jpeg}{USER2 SET attempt for \texttt{sysContact} rejected by R1 with \texttt{No Access}.}{user2-denied}
+
+\section{Wireshark Packet Analysis}
+Wireshark was configured with the \texttt{snmp} display filter while a GetBulk operation was performed on the system subtree using USER2. Before Wireshark was supplied with the SNMPv3 user credentials, the packet list reported \texttt{encryptedPDU: privKey Unknown}. The packet therefore remained encrypted and its scoped data could not be interpreted by Wireshark.
+
+After USER1 and USER2 were added to Wireshark's SNMP Users table with their matching authentication and privacy settings, Wireshark displayed the USER2 GetBulk request and its decrypted scoped PDU. The packet view identifies the engine ID \texttt{123456789A}; the decrypted-SNMP pane is available for the selected packet. This documents the change from an unknown privacy key to a decoded USER2 request without suggesting that the original encrypted packet was plaintext.
+
+\reportfigure{part4-step03-user2-private-key-unknown.png}{Wireshark capture of SNMPv3 GetBulk traffic before privacy-key configuration, reporting \texttt{encryptedPDU: privKey Unknown}.}{wireshark-encrypted}
+\reportfigure{part4-step06-user2-decrypted-getbulk.png}{Wireshark after user-key configuration, showing USER2's GetBulk request and the decrypted scoped-PDU pane.}{wireshark-decrypted}
+
+\section{Results and Discussion}
+The router's user table confirms two active SNMPv3 users with SHA authentication and DES privacy. GROUP1 has a write view for the system subtree, and USER1 successfully updates \texttt{sysContact} and \texttt{sysLocation}; the subsequent walk confirms the new values. GROUP2 has \texttt{VIEW\_ALL} as its read view and no write view shown, and USER2's system walk succeeds while its write attempt is denied.
+
+The packet-analysis screenshots illustrate the role of local SNMPv3 credentials in Wireshark. The initial capture exposes SNMP packet metadata but reports the privacy key as unknown. With the matching user settings configured, Wireshark decodes a selected GetBulk request and displays its scoped PDU. This is consistent with SNMPv3 privacy: packet capture alone does not reveal the encrypted management data.
+
+\section{Conclusion}
+The task demonstrated SNMPv3 configuration and access control on R1. The router was configured with the specified engine ID, views, groups, and two SHA/DES users. Matching SnmpB profiles supported authenticated and private system queries. USER1's updates were reflected in subsequent walks, whereas USER2's write attempt was rejected. Wireshark showed the difference between an encrypted packet without a known privacy key and a decoded packet after the SNMPv3 users were configured.
+
+\clearpage
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}[label={[\arabic*]},leftmargin=*]
+  \item Ain Shams University, Faculty of Engineering, Computer \& AI Engineering Program, \textit{CSE363 Network Operation and Management: Major Task 2 -- SNMPv3 Security}, laboratory assignment, 2026.
+  \item U. Blumenthal and B. Wijnen, ``User-based Security Model (USM) for version 3 of the Simple Network Management Protocol (SNMPv3),'' RFC 3414, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3414}
+  \item D. Harrington, R. Presuhn, and B. Wijnen, ``An Architecture for Describing Simple Network Management Protocol (SNMP) Management Frameworks,'' RFC 3411, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3411}
+  \item B. Wijnen, R. Presuhn, and K. McCloghrie, ``View-based Access Control Model (VACM) for the Simple Network Management Protocol (SNMP),'' RFC 3415, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3415}
+  \item R. Presuhn, Ed., ``Version 2 of the Protocol Operations for the Simple Network Management Protocol (SNMP),'' RFC 3416, December 2002. \url{https://www.rfc-editor.org/rfc/rfc3416}
+\end{enumerate}
+
+\end{document}

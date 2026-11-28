@@ -1,0 +1,6 @@
+cygwin warning:
+  MS-DOS style path detected: C:\University\Distributed and Mobile Computing\CSE363 Introduction to Network Operations and Management\Netops-Project\MTask1\project-files\dynamips
+  Preferred POSIX equivalent is: /cygdrive/c/University/Distributed and Mobile Computing/CSE363 Introduction to Network Operations and Management/Netops-Project/MTask1/project-files/dynamips
+  CYGWIN environment variable option "nodosfilewarning" turns off this warning.
+  Consult the user's guide for more details about POSIX paths:
+    http://cygwin.com/cygwin-ug-net/using.html#using-pathnames
